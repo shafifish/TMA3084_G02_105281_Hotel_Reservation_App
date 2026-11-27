@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'app_theme.dart';
 import 'booking_form_page.dart';
 
 void main() {
@@ -11,10 +12,11 @@ class HotelApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
-      title: 'Hotel Reservation',
+    return MaterialApp(
+      title: 'Hotel Seri Pandan',
       debugShowCheckedModeBanner: false,
-      home: BookingFormPage(),
+      theme: buildHotelTheme(),
+      home: const BookingFormPage(),
     );
   }
 }
