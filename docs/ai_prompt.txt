@@ -1,0 +1,31 @@
+Context: Flutter app. Screen: lib/booking_form_page.dart (BookingFormPage),
+attached.
+Requirement REQ-12: the system shall accept a reservation only once the
+guest has supplied a valid name, a valid phone number, a check-in date,
+and acceptance of the hotel policy.
+Acceptance criteria AC1 to AC5 below.
+Task: write one widget test for each acceptance criterion in
+test/booking_form_test.dart. Use flutter_test only. Start each test name
+with its AC number.
+
+AC1  Given the booking form is open with nothing filled in
+     When the guest taps Reserve
+     Then an error appears under the name, the phone number, the check-in
+     date and the hotel policy
+
+AC2  Given the guest name is shorter than 3 characters
+     When the guest taps Reserve
+     Then "Name must have at least 3 characters" appears
+
+AC3  Given the phone number has fewer than 10 digits
+     When the guest taps Reserve
+     Then "Use 10 or 11 digits, numbers only" appears
+
+AC4  Given a valid name, a valid phone number, a chosen check-in date and
+     an accepted policy
+     When the guest taps Reserve
+     Then the Choose Your Room screen opens
+
+AC5  Given an error is showing under the name field
+     When the guest types a valid name
+     Then that error disappears

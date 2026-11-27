@@ -1,0 +1,155 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+// Replace `hotel_booking` with the `name:` from your pubspec.yaml.
+import 'package:hotel_booking/booking_form_page.dart';
+import 'package:hotel_booking/room_list_page.dart';
+import 'package:hotel_booking/validators.dart';
+
+void main() {
+  final Finder nameField = find.widgetWithText(TextFormField, 'Guest name');
+  final Finder phoneField = find.widgetWithText(TextFormField, 'Phone number');
+  final Finder dateButton = find.text('Choose check-in date');
+  final Finder policyTile = find.byType(CheckboxListTile);
+  final Finder reserveButton = find.text('Reserve');
+
+  const String shortNameError = 'Name must have at least 3 characters';
+  const String shortPhoneError = 'Use 10 or 11 digits, numbers only';
+
+  Future<void> openForm(WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: BookingFormPage()));
+  }
+
+  // Scrolls the widget into view first, because the form can grow past
+  // the test screen once error messages appear.
+  Future<void> tapOn(WidgetTester tester, Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.pump();
+    await tester.tap(finder);
+    await tester.pump();
+  }
+
+  void expectBelow(WidgetTester tester, Finder lower, Finder upper) {
+    expect(
+      tester.getTopLeft(lower).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(upper).dy),
+    );
+  }
+
+  testWidgets(
+      'AC1 empty form: tapping Reserve shows errors under name, phone, '
+      'check-in date and hotel policy', (WidgetTester tester) async {
+    await openForm(tester);
+
+    await tapOn(tester, reserveButton);
+    await tester.pumpAndSettle();
+
+    // Name field shows an error inside its own decoration.
+    final FormFieldState<String> nameState =
+        tester.state<FormFieldState<String>>(nameField);
+    expect(nameState.hasError, isTrue);
+    expect(
+      find.descendant(of: nameField, matching: find.text(nameState.errorText!)),
+      findsOneWidget,
+    );
+
+    // Phone field shows an error inside its own decoration.
+    final FormFieldState<String> phoneState =
+        tester.state<FormFieldState<String>>(phoneField);
+    expect(phoneState.hasError, isTrue);
+    expect(
+      find.descendant(
+          of: phoneField, matching: find.text(phoneState.errorText!)),
+      findsOneWidget,
+    );
+
+    // Check-in date error sits under the date button.
+    final Finder dateError = find.text(validateCheckIn(null)!);
+    expect(dateError, findsOneWidget);
+    expectBelow(tester, dateError, dateButton);
+
+    // Policy error sits under the policy checkbox.
+    final Finder policyError = find.text(validateAgreement(false)!);
+    expect(policyError, findsOneWidget);
+    expectBelow(tester, policyError, policyTile);
+  });
+
+  testWidgets(
+      'AC2 name shorter than 3 characters: tapping Reserve shows '
+      '"$shortNameError"', (WidgetTester tester) async {
+    await openForm(tester);
+
+    await tester.enterText(nameField, 'Al');
+    await tapOn(tester, reserveButton);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(of: nameField, matching: find.text(shortNameError)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+      'AC3 phone with fewer than 10 digits: tapping Reserve shows '
+      '"$shortPhoneError"', (WidgetTester tester) async {
+    await openForm(tester);
+
+    await tester.enterText(phoneField, '01234');
+    await tapOn(tester, reserveButton);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(of: phoneField, matching: find.text(shortPhoneError)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+      'AC4 valid name, phone, date and accepted policy: tapping Reserve '
+      'opens the Choose Your Room screen', (WidgetTester tester) async {
+    await openForm(tester);
+
+    await tester.enterText(nameField, 'Aisyah Rahman');
+    await tester.enterText(phoneField, '0123456789');
+
+    // Pick a check-in date (the picker opens on today; confirm it).
+    await tapOn(tester, dateButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(dateButton, findsNothing, reason: 'a date should now be chosen');
+
+    await tapOn(tester, policyTile);
+    await tester.pumpAndSettle();
+
+    await tapOn(tester, reserveButton);
+    // Let the page transition finish without waiting on anything
+    // RoomListPage might animate forever (e.g. a loading spinner).
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byType(RoomListPage), findsOneWidget);
+  });
+
+  testWidgets(
+      'AC5 name error showing: typing a valid name makes the error disappear',
+      (WidgetTester tester) async {
+    await openForm(tester);
+
+    // Given: an error is showing under the name field.
+    await tester.enterText(nameField, 'Al');
+    await tapOn(tester, reserveButton);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: nameField, matching: find.text(shortNameError)),
+      findsOneWidget,
+    );
+
+    // When: the guest types a valid name.
+    await tester.enterText(nameField, 'Aisyah Rahman');
+    await tester.pumpAndSettle();
+
+    // Then: the error is gone.
+    expect(find.text(shortNameError), findsNothing);
+    expect(tester.state<FormFieldState<String>>(nameField).hasError, isFalse);
+  });
+}
