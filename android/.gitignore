@@ -12,3 +12,8 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+# Never share your keystore or the passwords beside it
+key.properties
+**/*.keystore
+**/*.jks
+upload-keystore.jks
