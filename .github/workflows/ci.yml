@@ -91,12 +91,19 @@ jobs:
           test "$TAG" = "$VER"
 
       - run: flutter pub get
+
+      # A universal APK anyone can sideload, plus one APK per CPU
+      # architecture, plus the app bundle Google Play asks for.
       - run: flutter build apk --release
+      - run: flutter build apk --release --split-per-abi
       - run: flutter build appbundle --release
 
       - uses: softprops/action-gh-release@v2
         with:
           files: |
             build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+            build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+            build/app/outputs/flutter-apk/app-x86_64-release.apk
             build/app/outputs/bundle/release/app-release.aab
           generate_release_notes: true
