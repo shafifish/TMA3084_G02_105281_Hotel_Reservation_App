@@ -157,6 +157,12 @@ class _MapScreenState extends State<MapScreen> {
                             _map.camera.zoom + 1),
                       ),
                       _button(
+                        'Zoom out',
+                        'Move one zoom level further away',
+                        () => _map.move(_map.camera.center,
+                            _map.camera.zoom - 1),
+                      ),
+                      _button(
                         'Rotate 45',
                         'Turn the map 45 degrees clockwise',
                         () => _map.rotate(_map.camera.rotation + 45),

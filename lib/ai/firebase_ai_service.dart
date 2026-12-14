@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_ai/firebase_ai.dart';
+import 'package:flutter/foundation.dart';
 
 import 'ai_service.dart';
 
@@ -9,17 +10,19 @@ import 'ai_service.dart';
 /// No API key lives in this file or anywhere in the app. Firebase brokers
 /// the call, so there is nothing to extract from the compiled binary.
 class FirebaseAiService implements AiService {
-  FirebaseAiService({String model = 'gemini-3.8-flash'})
-      : _model = FirebaseAI.googleAI().generativeModel(model: model);
+  FirebaseAiService({this.model = 'gemini-3.8-flash'});
 
-  final GenerativeModel _model;
+  final String model;
 
-  static const Duration timeout = Duration(seconds: 20);
+  static const Duration timeout = Duration(seconds: 45);
 
   @override
   Future<String> ask(String prompt) async {
     try {
-      final GenerateContentResponse response = await _model
+      final GenerativeModel generativeModel =
+          FirebaseAI.googleAI().generativeModel(model: model);
+
+      final GenerateContentResponse response = await generativeModel
           .generateContent(<Content>[Content.text(prompt)])
           .timeout(timeout);
 
@@ -28,8 +31,9 @@ class FirebaseAiService implements AiService {
       if (text.isEmpty) throw AiException('No answer.');
       return text;
     } on TimeoutException {
-      throw AiException('The AI took too long. Try again.');
+      throw AiException('No reply in ${timeout.inSeconds}s from "$model".');
     } on FirebaseAIException catch (e) {
+      debugPrint('FirebaseAIException: ${e.message}');
       // Quota and rate limiting get their own type so the screen can
       // offer a wait-and-retry instead of a generic error.
       final String message = e.message.toLowerCase();
@@ -39,6 +43,9 @@ class FirebaseAiService implements AiService {
         throw RateLimitException();
       }
       throw AiException(e.message);
+    } catch (e) {
+      debugPrint('AI call failed: $e');
+      throw AiException('$e');
     }
   }
 }
