@@ -16,7 +16,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.hotel_reservation_app"
+namespace = "com.example.hotel_reservation_app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -28,7 +28,7 @@ android {
     defaultConfig {
         applicationId = "com.example.hotel_reservation_app"
         // Firebase Auth 7 needs at least 23.
-        minSdk = 23
+        minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
