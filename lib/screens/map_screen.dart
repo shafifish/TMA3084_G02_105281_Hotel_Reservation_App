@@ -48,22 +48,51 @@ class _MapScreenState extends State<MapScreen> {
     });
   }
 
+  // Shows the given text in the status line at the foot of the screen.
+  void _say(String text) {
+    if (!mounted) return;
+    setState(() => _message = text);
+  }
+
+  // Asks for the user's position. Each way this can fail now puts its own
+  // message on screen, so the user is never left looking at a blank line
+  // wondering whether the app has frozen (issue #1).
   Future<Position?> _getPosition() async {
     final bool enabled = await Geolocator.isLocationServiceEnabled();
-    if (!enabled) return null;
+    if (!enabled) {
+      _say('Location services are switched off. Turn them on in your '
+          'device settings to find your nearest hotel.');
+      return null;
+    }
 
     LocationPermission permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
     }
-    if (permission == LocationPermission.denied ||
-        permission == LocationPermission.deniedForever) {
+
+    if (permission == LocationPermission.deniedForever) {
+      _say('Location permission is permanently denied. Allow it for this '
+          'app in Settings, then tap Locate me again.');
       return null;
     }
-    return Geolocator.getCurrentPosition();
+    if (permission == LocationPermission.denied) {
+      _say('Location permission denied. The app needs your location to '
+          'work out which hotel is nearest to you.');
+      return null;
+    }
+
+    try {
+      return await Geolocator.getCurrentPosition();
+    } catch (_) {
+      _say('Could not read your location. Check that GPS has a signal '
+          'and try again.');
+      return null;
+    }
   }
 
   Future<void> _locateMe() async {
+    _say('Finding your location...');
+
     final Position? position = await _getPosition();
     if (!mounted || position == null) return;
 
@@ -71,7 +100,11 @@ class _MapScreenState extends State<MapScreen> {
 
     final Hotel? nearest =
         nearestHotel(_hotels, position.latitude, position.longitude);
-    if (nearest == null) return;
+    if (nearest == null) {
+      _say('Found your location, but there are no hotels to compare it '
+          'with yet.');
+      return;
+    }
 
     final double metres = distanceMetres(
       position.latitude,
@@ -79,10 +112,7 @@ class _MapScreenState extends State<MapScreen> {
       nearest.latitude,
       nearest.longitude,
     );
-    setState(() {
-      _message =
-          'Nearest hotel: ${nearest.name}, ${describeDistance(metres)}.';
-    });
+    _say('Nearest hotel: ${nearest.name}, ${describeDistance(metres)}.');
   }
 
   Widget _button(String label, String tooltip, VoidCallback onPressed) {
